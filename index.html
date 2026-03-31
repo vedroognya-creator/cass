@@ -11,6 +11,7 @@
             --bronze: #cd7f32;
             --silver: #e0e0e0;
             --gold: #ffd700;
+            --adult: #ff4fa3;
             --legendary: #d90000;
             --demon: #ff0000; 
             --main-font: 'Montserrat', sans-serif;
@@ -445,6 +446,7 @@
         .glow-bronze { text-shadow: 0 0 10px var(--bronze); border-color: var(--bronze) !important; color: var(--bronze) !important; }
         .glow-silver { text-shadow: 0 0 15px var(--silver); border-color: var(--silver) !important; color: var(--silver) !important; }
         .glow-gold { text-shadow: 0 0 20px var(--gold); border-color: var(--gold) !important; color: var(--gold) !important; }
+        .glow-adult { text-shadow: 0 0 22px var(--adult); border-color: var(--adult) !important; color: var(--adult) !important; }
         .glow-legendary { text-shadow: 0 0 25px var(--legendary); border-color: var(--legendary) !important; color: var(--legendary) !important; }
         .glow-demon { text-shadow: 0 0 30px var(--demon); border-color: var(--demon) !important; color: var(--demon) !important; }
 
@@ -470,6 +472,18 @@
             40% { opacity: 1; transform: translate(calc(var(--tx) * 0.6), calc(var(--ty) * 0.25)) scale(1) rotate(180deg); }
             70% { opacity: 1; transform: translate(calc(var(--tx) * 0.85), calc(var(--ty) * 0.6)) scale(0.8) rotate(360deg); }
             100% { transform: translate(var(--tx), var(--ty)) scale(0.5) rotate(540deg); opacity: 0; }
+        }
+
+        @keyframes adultBgFlash {
+            0% { opacity: 0; }
+            25% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes edgeHeartBurst {
+            0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+            15% { opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.2); opacity: 0; }
         }
 
         @media screen and (orientation: landscape) and (max-height: 600px) {
@@ -687,6 +701,7 @@
             'bronze': '#cd7f32',
             'silver': '#e0e0e0',
             'gold': '#ffd700',
+            'adult': '#ff4fa3',
             'legendary': '#d90000',
             'demon': '#ff0000'
         };
@@ -694,12 +709,17 @@
             'bronze': { outer: 'rgba(205, 127, 50, 0.2)', inner: 'rgba(205, 127, 50, 0.4)' },
             'silver': { outer: 'rgba(224, 224, 224, 0.15)', inner: 'rgba(224, 224, 224, 0.3)' },
             'gold': { outer: 'rgba(255, 215, 0, 0.2)', inner: 'rgba(255, 215, 0, 0.4)' },
+            'adult': { outer: 'rgba(255, 79, 163, 0.35)', inner: 'rgba(255, 79, 163, 0.55)' },
             'legendary': { outer: 'rgba(217, 0, 0, 0.3)', inner: 'rgba(217, 0, 0, 0.5)' },
             'demon': { outer: 'rgba(255, 0, 0, 0.5)', inner: 'rgba(255, 0, 0, 0.8)' }
         };
 
         const inventoryData = [];
         const rarityLetters = { 'bronze': 'Б', 'silver': 'С', 'gold': 'З', 'legendary': 'Л', 'demon': '666' };
+
+        function hasTag(item, tag) {
+            return item && item.tags && item.tags.includes(tag);
+        }
 
         // --- БАЗЫ ДАННЫХ ---
         const db = [
@@ -1762,6 +1782,7 @@
             const rarity = currentSpinState.finalRarity;
             let baseName = rarity === 'demon' ? '666' : rarity === 'legendary' ? 'Идеал' : rarity === 'gold' ? 'Золото' : rarity === 'silver' ? 'Серебро' : 'Бронза';
             let displayName = baseName;
+            const isAdultMode = currentSpinState.items.every(item => hasTag(item, '18+'));
 
             let isColorMatch = (currentSpinState.slotColors[0] === currentSpinState.slotColors[1] && currentSpinState.slotColors[1] === currentSpinState.slotColors[2]);
             let isPlus = false;
@@ -1774,7 +1795,13 @@
                 isPlus = true;
             }
 
-            const glowClass = `glow-${rarity}`;
+            let visualTone = rarity;
+            if (isAdultMode) {
+                displayName = '18+';
+                visualTone = 'adult';
+            }
+
+            const glowClass = `glow-${visualTone}`;
             comboText.innerHTML = displayName;
             comboText.className = `combo-title ${glowClass}`;
             comboText.style.opacity = '1';
@@ -1784,10 +1811,16 @@
                 document.getElementById(`reel-${i}`).parentElement.className = `slot glow-${slotColor}`;
                 document.getElementById(`res-${i}`).className = `result-item glow-${slotColor}`;
             }
+            if (isAdultMode) {
+                for(let i=0; i<3; i++) {
+                    document.getElementById(`reel-${i}`).parentElement.className = 'slot glow-adult';
+                    document.getElementById(`res-${i}`).className = 'result-item glow-adult';
+                }
+            }
             document.querySelectorAll('.result-label').forEach(label => label.className = `result-label ${glowClass}`);
             
-            let invName = isPlus ? baseName + '+' : baseName;
-            saveToInventory(rarity, invName, `${currentSpinState.items[0].t} ${currentSpinState.items[0].emoji}`, `${currentSpinState.items[1].t} ${currentSpinState.items[1].emoji}`, `${currentSpinState.items[2].t} ${currentSpinState.items[2].emoji}`, isPlus);
+            let invName = isAdultMode ? '18+' : (isPlus ? baseName + '+' : baseName);
+            saveToInventory(rarity, invName, `${currentSpinState.items[0].t} ${currentSpinState.items[0].emoji}`, `${currentSpinState.items[1].t} ${currentSpinState.items[1].emoji}`, `${currentSpinState.items[2].t} ${currentSpinState.items[2].emoji}`, isPlus, isAdultMode);
 
             gameStats.spins++;
             if (gameStats.history[gameStats.history.length - 1] === rarity) gameStats.consecRarity++; else gameStats.consecRarity = 1;
@@ -1822,7 +1855,7 @@
             else if (rarity === 'silver') playSafe(soundSilver);
             else playSafe(soundBronze);
 
-            if(config.effects) triggerEffects(rarity);
+            if(config.effects) triggerEffects(rarity, isAdultMode);
 
             let isTurboActive = false;
 
@@ -1845,6 +1878,7 @@
                 else if (rarity === 'gold') addedPoints = 35;
                 else if (rarity === 'silver') addedPoints = isPlus ? 25 : 10;
                 else addedPoints = isPlus ? 15 : 5;
+                if (isAdultMode) addedPoints = 45;
 
                 spinCharge += addedPoints;
                 showFloatingPoints(addedPoints); 
@@ -1855,12 +1889,12 @@
                 updateChargeUI();
                 vignetteOverlay.classList.add('active');
                 
-                const vColors = vignetteColors[rarity];
+                const vColors = vignetteColors[visualTone];
                 vignetteOverlay.style.boxShadow = `inset 0 0 120px ${vColors.outer}, inset 0 0 60px ${vColors.inner}`;
                 
                 btnReset.innerText = 'БАФФ РУЛЕТКА';
                 btnReset.className = `btn btn-shared ${glowClass} pulse-dynamic-btn fade-transition`;
-                btnReset.style.setProperty('--pulse-color', rarityColorMap[rarity]);
+                btnReset.style.setProperty('--pulse-color', rarityColorMap[visualTone]);
                 
                 setTimeout(() => {
                     btnReset.style.display = 'flex';
@@ -2125,13 +2159,13 @@
             }, 600);
         }
 
-        function saveToInventory(rarity, name, t0, t1, t2, isPlus = false) {
+        function saveToInventory(rarity, name, t0, t1, t2, isPlus = false, isAdultMode = false) {
             const isDuplicate = inventoryData.some(item => 
                 item.t0 === t0 && item.t1 === t1 && item.t2 === t2 && item.isPlus === isPlus
             );
 
             if (!isDuplicate) {
-                inventoryData.push({ rarity, name, t0, t1, t2, isPlus });
+                inventoryData.push({ rarity, name, t0, t1, t2, isPlus, isAdultMode });
                 localStorage.setItem('luchik_casino_inventory', JSON.stringify(inventoryData));
                 renderInventory();
 
@@ -2151,10 +2185,10 @@
             
             [...inventoryData].reverse().forEach((item) => {
                 const card = document.createElement('div');
-                card.className = `inv-card glow-${item.rarity}`; 
+                card.className = `inv-card glow-${item.isAdultMode ? 'adult' : item.rarity}`; 
                 
-                let innerHTML = `<span>${rarityLetters[item.rarity]}</span>`;
-                if (item.isPlus) {
+                let innerHTML = `<span>${item.isAdultMode ? '18+' : rarityLetters[item.rarity]}</span>`;
+                if (item.isPlus && !item.isAdultMode) {
                     innerHTML += `<span style="position: absolute; bottom: 3px; right: 5px; color: var(--${item.rarity}); font-size: 0.9rem; line-height: 1; text-shadow: none;">+</span>`;
                 }
                 card.innerHTML = innerHTML;
@@ -2166,15 +2200,18 @@
         }
 
         function openCardDetail(item) {
-            cardDetailBox.className = `card-detail-box glow-${item.rarity}`;
+            const detailTone = item.isAdultMode ? 'adult' : item.rarity;
+            cardDetailBox.className = `card-detail-box glow-${detailTone}`;
             
             let displayTitle = item.name;
-            if (item.isPlus) {
+            if (item.isAdultMode) {
+                displayTitle = '18+';
+            } else if (item.isPlus) {
                 displayTitle = displayTitle.replace('+', `<span style="color: var(--${item.rarity}); text-shadow: none;">+</span>`);
             }
             
             document.getElementById('cd-type').innerHTML = displayTitle;
-            document.getElementById('cd-type').className = `card-type-title glow-${item.rarity}`;
+            document.getElementById('cd-type').className = `card-type-title glow-${detailTone}`;
             document.getElementById('cd-t0').innerText = item.t0; 
             document.getElementById('cd-t1').innerText = item.t1; 
             document.getElementById('cd-t2').innerText = item.t2;
@@ -2185,11 +2222,44 @@
             cardModal.style.display = 'flex';
         }
 
-        function triggerEffects(rarity) {
+        function triggerEffects(rarity, isAdultMode = false) {
             const w = document.getElementById('inner-bounds').clientWidth, h = document.getElementById('inner-bounds').clientHeight;
             const currentGroup = document.createElement('div'); currentGroup.className = 'effects-group'; effectsLayer.appendChild(currentGroup);
 
-            if(rarity === 'bronze') {
+            if (isAdultMode) {
+                const bgFlash = document.createElement('div');
+                bgFlash.style.cssText = `
+                    position:absolute; inset:0;
+                    background: linear-gradient(160deg, #000000 0%, #2b001b 25%, #ff4fa3 100%);
+                    animation: adultBgFlash 0.9s ease-out forwards;
+                `;
+                currentGroup.appendChild(bgFlash);
+
+                const edgeAnchors = [
+                    { x: 0, y: Math.random() * h },
+                    { x: w, y: Math.random() * h },
+                    { x: Math.random() * w, y: 0 },
+                    { x: Math.random() * w, y: h }
+                ];
+                for (let i = 0; i < 120; i++) {
+                    const heart = document.createElement('div');
+                    const anchor = edgeAnchors[i % edgeAnchors.length];
+                    const driftX = (Math.random() - 0.5) * w * 0.7;
+                    const driftY = (Math.random() - 0.5) * h * 0.7;
+                    const size = 14 + Math.random() * 14;
+                    heart.innerText = '❤';
+                    heart.style.cssText = `
+                        left:${anchor.x}px; top:${anchor.y}px;
+                        font-size:${size}px; color:#ff6bb5;
+                        text-shadow: 0 0 8px #ff4fa3, 0 0 20px #ff4fa3;
+                        --tx:${driftX}px; --ty:${driftY}px;
+                        animation: edgeHeartBurst ${2 + Math.random() * 2}s ease-out forwards;
+                        animation-delay:${Math.random() * 1.1}s;
+                    `;
+                    currentGroup.appendChild(heart);
+                }
+            }
+            else if(rarity === 'bronze') {
                 let numParticles = 68;
                 for(let i=0; i<numParticles; i++) {
                     let p = document.createElement('div');
@@ -2258,7 +2328,7 @@
                 }
             }
 
-            let timeout = 2000;
+            let timeout = isAdultMode ? 4000 : 2000;
             if (rarity === 'silver') timeout = 4000;
             if (rarity === 'bronze') timeout = 5500; 
             if (rarity === 'demon') timeout = 6500;
